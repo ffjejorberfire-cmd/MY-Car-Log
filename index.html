@@ -4,48 +4,164 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>บันทึกกิจกรรม & ดูแลรักษารถ</title>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    body { font-family: sans-serif; background: #f4f6f9; margin: 0; padding: 15px; color: #333; }
-    .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-    h2 { text-align: center; color: #1a73e8; margin-top: 0; }
-    label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
-    input, select, textarea, button { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-    button { background: #1a73e8; color: white; border: none; font-weight: bold; margin-top: 20px; cursor: pointer; }
-    .filter-box { margin-top: 25px; padding-top: 20px; border-top: 2px solid #eee; }
-    .card { background: #f8f9fa; padding: 12px; border-left: 4px solid #1a73e8; margin-top: 10px; border-radius: 6px; }
-    .card-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; }
-    .card-detail { margin-top: 5px; color: #555; font-size: 14px; }
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #818cf8;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body { background: var(--bg); margin: 0; padding: 0; color: var(--text-main); padding-bottom: 40px; }
+    
+    /* ส่วนหัวไล่เฉดสี */
+    .header {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      color: white;
+      padding: 28px 20px 45px;
+      text-align: center;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
+    }
+    .header h2 { margin: 0; font-size: 22px; font-weight: 600; }
+    .header p { margin: 5px 0 0; font-size: 13px; opacity: 0.9; }
+
+    .container { max-width: 500px; margin: -25px auto 0; padding: 0 16px; }
+    
+    /* กล่องฟอร์ม */
+    .box {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    label { display: block; margin-top: 14px; font-weight: 500; font-size: 14px; color: var(--text-main); }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%; padding: 12px; margin-top: 6px;
+      border: 1.5px solid #e2e8f0; border-radius: 12px;
+      font-size: 15px; background: #f8fafc; transition: all 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    
+    button {
+      width: 100%; padding: 14px; margin-top: 22px;
+      background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+      color: white; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    /* การ์ดสรุปยอดรายเดือน */
+    .summary-card {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: white; padding: 18px 20px; border-radius: 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 15px 0; box-shadow: 0 4px 15px rgba(30, 41, 59, 0.2);
+    }
+    .summary-title { font-size: 13px; color: #cbd5e1; }
+    .summary-amount { font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 2px; }
+    .summary-count { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 13px; }
+
+    /* การ์ดแสดงรายการ */
+    .card {
+      background: var(--card-bg); padding: 16px; margin-top: 12px;
+      border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      border-left: 5px solid #cbd5e1;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    
+    /* สีแยกตามหมวดหมู่ */
+    .cat-service { border-left-color: #f97316; }
+    .cat-oil { border-left-color: #0ea5e9; }
+    .cat-part { border-left-color: #8b5cf6; }
+    .cat-general { border-left-color: #10b981; }
+
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge-service { background: #ffedd5; color: #c2410c; }
+    .badge-oil { background: #e0f2fe; color: #0369a1; }
+    .badge-part { background: #ede9fe; color: #6d28d9; }
+    .badge-general { background: #d1fae5; color: #047857; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; }
+    .card-date { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+    .card-cost { font-size: 17px; font-weight: 700; color: #ef4444; }
+    .card-detail { margin-top: 8px; font-size: 15px; font-weight: 500; line-height: 1.4; }
+    .card-mileage { display: inline-block; margin-top: 8px; background: #f1f5f9; padding: 3px 8px; border-radius: 6px; font-size: 12px; color: #475569; }
   </style>
 </head>
 <body>
+
+<div class="header">
+  <h2>My Activity & Car Log</h2>
+  <p>บันทึกการดูแลรักษารถ & กิจกรรมส่วนตัว</p>
+</div>
+
 <div class="container">
-  <h2>บันทึกกิจกรรม & ซ่อมบำรุงรถ</h2>
-  <form id="activityForm">
-    <label>วันที่</label>
-    <input type="date" id="date" required>
-    <label>หมวดหมู่</label>
-    <select id="category">
-      <option value="เข้าศูนย์ / ซ่อมบำรุง">เข้าศูนย์ / ซ่อมบำรุง</option>
-      <option value="เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย">เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย</option>
-      <option value="อะไหล่ / ของแต่ง">อะไหล่ / ของแต่ง</option>
-      <option value="กิจกรรมทั่วไป">กิจกรรมทั่วไป</option>
-    </select>
-    <label>รายละเอียด (ทำอะไรมาบ้าง)</label>
-    <textarea id="detail" rows="2" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง, เช็กระยะ..." required></textarea>
-    <label>เลขไมล์ (กม.) *ถ้ามี</label>
-    <input type="number" id="mileage" placeholder="เช่น 15000">
-    <label>ค่าใช้จ่าย (บาท)</label>
-    <input type="number" id="cost" placeholder="0" required>
-    <button type="submit" id="submitBtn">บันทึกข้อมูล</button>
-  </form>
-  <div class="filter-box">
-    <label>ดูประวัติย้อนหลัง (เลือกเดือน)</label>
+  <div class="box">
+    <form id="activityForm">
+      <label>วันที่ทำรายการ</label>
+      <input type="date" id="date" required>
+
+      <label>หมวดหมู่</label>
+      <select id="category">
+        <option value="เข้าศูนย์ / ซ่อมบำรุง">เข้าศูนย์ / ซ่อมบำรุง</option>
+        <option value="เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย">เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย</option>
+        <option value="อะไหล่ / ของแต่ง">อะไหล่ / ของแต่ง</option>
+        <option value="กิจกรรมทั่วไป">กิจกรรมทั่วไป</option>
+      </select>
+
+      <label>รายละเอียด (ทำอะไรมาบ้าง)</label>
+      <textarea id="detail" rows="2" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง, เช็กระยะ..." required></textarea>
+
+      <div style="display: flex; gap: 10px;">
+        <div style="flex: 1;">
+          <label>เลขไมล์ (กม.)</label>
+          <input type="number" id="mileage" placeholder="ถ้ามี">
+        </div>
+        <div style="flex: 1;">
+          <label>ค่าใช้จ่าย (บาท)</label>
+          <input type="number" id="cost" placeholder="0" required>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn">+ บันทึกข้อมูล</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <label>เลือกดูประวัติประจำเดือน</label>
     <input type="month" id="monthFilter">
-    <div id="listContainer"><p style="text-align:center; color:#888;">กำลังโหลดข้อมูล...</p></div>
+
+    <div class="summary-card">
+      <div>
+        <div class="summary-title">ยอดรวมค่าใช้จ่ายเดือนนี้</div>
+        <div class="summary-amount" id="totalCost">0 ฿</div>
+      </div>
+      <div class="summary-count" id="totalCount">0 รายการ</div>
+    </div>
+
+    <div id="listContainer"><p style="text-align:center; color:#888; padding: 20px 0;">กำลังโหลดข้อมูล...</p></div>
   </div>
 </div>
+
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPUW8NfRnvIw8bFYGZmb_Lfq1AwEhQow69hcVfkARaG8ITecKubc0maJHC4Q8skeC2WA/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTH0j5geKTe2-kdLGSDOCInQqA39ElgAgwDVqpjH_pnW_LzuhFAZcDpAdGh-XU5JbrOQ/exec";
 
   let allData = [];
   document.getElementById('date').valueAsDate = new Date();
@@ -57,33 +173,53 @@
       allData = await res.json();
       renderList();
     } catch (err) {
-      document.getElementById('listContainer').innerHTML = "<p>โหลดข้อมูลไม่สำเร็จ ตรวจสอบลิงก์ URL</p>";
+      document.getElementById('listContainer').innerHTML = "<p style='text-align:center; color:#ef4444;'>โหลดข้อมูลไม่สำเร็จ ตรวจสอบลิงก์ URL</p>";
     }
+  }
+
+  function getCategoryStyle(cat) {
+    if (cat.includes("เข้าศูนย์")) return { border: "cat-service", badge: "badge-service" };
+    if (cat.includes("น้ำมัน")) return { border: "cat-oil", badge: "badge-oil" };
+    if (cat.includes("อะไหล่")) return { border: "cat-part", badge: "badge-part" };
+    return { border: "cat-general", badge: "badge-general" };
   }
 
   function renderList() {
     const selectedMonth = document.getElementById('monthFilter').value;
     const container = document.getElementById('listContainer');
     container.innerHTML = "";
+
     const filtered = allData.filter(item => {
       if (!item['วันที่']) return false;
       const itemDate = new Date(item['วันที่']).toISOString().slice(0, 7);
       return itemDate === selectedMonth;
     });
+
+    // คำนวณยอดรวม
+    const sum = filtered.reduce((acc, item) => acc + (Number(item['ค่าใช้จ่าย']) || 0), 0);
+    document.getElementById('totalCost').innerText = sum.toLocaleString('th-TH') + " ฿";
+    document.getElementById('totalCount').innerText = filtered.length + " รายการ";
+
     if (filtered.length === 0) {
-      container.innerHTML = "<p style='text-align:center; color:#888;'>ไม่มีรายการในเดือนนี้</p>";
+      container.innerHTML = "<p style='text-align:center; color:#94a3b8; padding: 20px 0;'>ยังไม่มีรายการในเดือนนี้</p>";
       return;
     }
+
     filtered.reverse().forEach(item => {
-      const d = new Date(item['วันที่']).toLocaleDateString('th-TH');
-      const mileageText = item['เลขไมล์'] ? ` | ไมล์: ${item['เลขไมล์']} กม.` : '';
+      const d = new Date(item['วันที่']).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
+      const style = getCategoryStyle(item['หมวดหมู่'] || "");
+      const mileageHtml = item['เลขไมล์'] ? `<div class="card-mileage">เลขไมล์: ${Number(item['เลขไมล์']).toLocaleString('th-TH')} กม.</div>` : '';
+      const costText = Number(item['ค่าใช้จ่าย']).toLocaleString('th-TH');
+
       container.innerHTML += `
-        <div class="card">
-          <div class="card-header">
-            <span>${d} - ${item['หมวดหมู่']}</span>
-            <span>${item['ค่าใช้จ่าย']} ฿</span>
+        <div class="card ${style.border}">
+          <div class="card-top">
+            <span class="badge ${style.badge}">${item['หมวดหมู่']}</span>
+            <span class="card-cost">-${costText} ฿</span>
           </div>
-          <div class="card-detail">${item['รายละเอียด']}${mileageText}</div>
+          <div class="card-date">${d}</div>
+          <div class="card-detail">${item['รายละเอียด']}</div>
+          ${mileageHtml}
         </div>
       `;
     });
@@ -93,7 +229,8 @@
     e.preventDefault();
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
-    btn.innerText = "กำลังบันทึก...";
+    btn.innerText = "กำลังบันทึกข้อมูล...";
+
     const payload = {
       date: document.getElementById('date').value,
       category: document.getElementById('category').value,
@@ -101,12 +238,14 @@
       mileage: document.getElementById('mileage').value,
       cost: document.getElementById('cost').value
     };
+
     await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+
     document.getElementById('detail').value = "";
     document.getElementById('mileage').value = "";
     document.getElementById('cost').value = "";
     btn.disabled = false;
-    btn.innerText = "บันทึกข้อมูล";
+    btn.innerText = "+ บันทึกข้อมูล";
     loadData();
   });
 
@@ -115,3 +254,4 @@
 </script>
 </body>
 </html>
+
