@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บันทึกกิจกรรม & ดูแลรักษารถ</title>
+  <style>
+    body { font-family: sans-serif; background: #f4f6f9; margin: 0; padding: 15px; color: #333; }
+    .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h2 { text-align: center; color: #1a73e8; margin-top: 0; }
+    label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
+    input, select, textarea, button { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    button { background: #1a73e8; color: white; border: none; font-weight: bold; margin-top: 20px; cursor: pointer; }
+    .filter-box { margin-top: 25px; padding-top: 20px; border-top: 2px solid #eee; }
+    .card { background: #f8f9fa; padding: 12px; border-left: 4px solid #1a73e8; margin-top: 10px; border-radius: 6px; }
+    .card-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; }
+    .card-detail { margin-top: 5px; color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>บันทึกกิจกรรม & ซ่อมบำรุงรถ</h2>
+  <form id="activityForm">
+    <label>วันที่</label>
+    <input type="date" id="date" required>
+    <label>หมวดหมู่</label>
+    <select id="category">
+      <option value="เข้าศูนย์ / ซ่อมบำรุง">เข้าศูนย์ / ซ่อมบำรุง</option>
+      <option value="เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย">เปลี่ยนถ่ายน้ำมันเครื่อง/เฟืองท้าย</option>
+      <option value="อะไหล่ / ของแต่ง">อะไหล่ / ของแต่ง</option>
+      <option value="กิจกรรมทั่วไป">กิจกรรมทั่วไป</option>
+    </select>
+    <label>รายละเอียด (ทำอะไรมาบ้าง)</label>
+    <textarea id="detail" rows="2" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง, เช็กระยะ..." required></textarea>
+    <label>เลขไมล์ (กม.) *ถ้ามี</label>
+    <input type="number" id="mileage" placeholder="เช่น 15000">
+    <label>ค่าใช้จ่าย (บาท)</label>
+    <input type="number" id="cost" placeholder="0" required>
+    <button type="submit" id="submitBtn">บันทึกข้อมูล</button>
+  </form>
+  <div class="filter-box">
+    <label>ดูประวัติย้อนหลัง (เลือกเดือน)</label>
+    <input type="month" id="monthFilter">
+    <div id="listContainer"><p style="text-align:center; color:#888;">กำลังโหลดข้อมูล...</p></div>
+  </div>
+</div>
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPUW8NfRnvIw8bFYGZmb_Lfq1AwEhQow69hcVfkARaG8ITecKubc0maJHC4Q8skeC2WA/exec";
+
+  let allData = [];
+  document.getElementById('date').valueAsDate = new Date();
+  document.getElementById('monthFilter').value = new Date().toISOString().slice(0, 7);
+
+  async function loadData() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      allData = await res.json();
+      renderList();
+    } catch (err) {
+      document.getElementById('listContainer').innerHTML = "<p>โหลดข้อมูลไม่สำเร็จ ตรวจสอบลิงก์ URL</p>";
+    }
+  }
+
+  function renderList() {
+    const selectedMonth = document.getElementById('monthFilter').value;
+    const container = document.getElementById('listContainer');
+    container.innerHTML = "";
+    const filtered = allData.filter(item => {
+      if (!item['วันที่']) return false;
+      const itemDate = new Date(item['วันที่']).toISOString().slice(0, 7);
+      return itemDate === selectedMonth;
+    });
+    if (filtered.length === 0) {
+      container.innerHTML = "<p style='text-align:center; color:#888;'>ไม่มีรายการในเดือนนี้</p>";
+      return;
+    }
+    filtered.reverse().forEach(item => {
+      const d = new Date(item['วันที่']).toLocaleDateString('th-TH');
+      const mileageText = item['เลขไมล์'] ? ` | ไมล์: ${item['เลขไมล์']} กม.` : '';
+      container.innerHTML += `
+        <div class="card">
+          <div class="card-header">
+            <span>${d} - ${item['หมวดหมู่']}</span>
+            <span>${item['ค่าใช้จ่าย']} ฿</span>
+          </div>
+          <div class="card-detail">${item['รายละเอียด']}${mileageText}</div>
+        </div>
+      `;
+    });
+  }
+
+  document.getElementById('activityForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerText = "กำลังบันทึก...";
+    const payload = {
+      date: document.getElementById('date').value,
+      category: document.getElementById('category').value,
+      detail: document.getElementById('detail').value,
+      mileage: document.getElementById('mileage').value,
+      cost: document.getElementById('cost').value
+    };
+    await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+    document.getElementById('detail').value = "";
+    document.getElementById('mileage').value = "";
+    document.getElementById('cost').value = "";
+    btn.disabled = false;
+    btn.innerText = "บันทึกข้อมูล";
+    loadData();
+  });
+
+  document.getElementById('monthFilter').addEventListener('change', renderList);
+  loadData();
+</script>
+</body>
+</html>
